@@ -8,3 +8,16 @@ helmCharts:
     namespace: logging
     version: 0.13.15
     valuesFile: values.yaml
+
+patches:
+  # Client-side apply leaves the old container behind when the chart renames it
+  - target:
+      kind: StatefulSet
+      name: logging-victoria-logs-single-server
+    patch: |
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata:
+        name: logging-victoria-logs-single-server
+        annotations:
+          argocd.argoproj.io/sync-options: ServerSideApply=true
