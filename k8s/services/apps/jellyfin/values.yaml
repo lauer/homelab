@@ -22,18 +22,6 @@ resources:
   limits:
     memory: 3Gi
 
-# Transcoding is CPU-only here; prefer the node with the most CPU and memory
-affinity:
-  nodeAffinity:
-    preferredDuringSchedulingIgnoredDuringExecution:
-      - weight: 100
-        preference:
-          matchExpressions:
-            - key: kubernetes.io/hostname
-              operator: In
-              values:
-                - kserv-node-3
-
 ingress:
   enabled: true
   className: traefik
