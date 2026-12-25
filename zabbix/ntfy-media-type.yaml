@@ -1,0 +1,91 @@
+# Zabbix 6.4 import: push notifications through ntfy.
+# Import under Alerts > Media types > Import. Not deployed by ArgoCD.
+# The topic works like a password, so it is not in git: set it as "Send to" on the user.
+zabbix_export:
+  version: '6.4'
+  media_types:
+    - name: ntfy
+      type: WEBHOOK
+      parameters:
+        - name: event_id
+          value: '{EVENT.ID}'
+        - name: event_value
+          value: '{EVENT.VALUE}'
+        - name: message
+          value: '{ALERT.MESSAGE}'
+        - name: ntfy_token
+          value: ''
+        - name: ntfy_url
+          value: 'https://ntfy.sh'
+        - name: severity
+          value: '{EVENT.NSEVERITY}'
+        - name: subject
+          value: '{ALERT.SUBJECT}'
+        - name: topic
+          value: '{ALERT.SENDTO}'
+        - name: trigger_id
+          value: '{TRIGGER.ID}'
+        - name: zabbix_url
+          value: 'https://zabbix.lauer.dk'
+      script: |
+        try {
+            var p = JSON.parse(value);
+
+            if (!p.topic || !/^[-_A-Za-z0-9]{1,64}$/.test(p.topic)) {
+                throw 'Set "Send to" to the ntfy topic name only, without https://ntfy.sh/';
+            }
+
+            // Zabbix severity 0-5 to ntfy priority 1-5
+            var priorities = {'0': 2, '1': 2, '2': 3, '3': 4, '4': 4, '5': 5},
+                recovered = p.event_value === '0',
+                body = {
+                    topic: p.topic,
+                    title: p.subject,
+                    message: p.message,
+                    priority: recovered ? 3 : (priorities[p.severity] || 3),
+                    tags: [recovered ? 'white_check_mark' : (Number(p.severity) >= 4 ? 'rotating_light' : 'warning')]
+                };
+
+            if (/^\d+$/.test(p.event_id) && /^\d+$/.test(p.trigger_id)) {
+                body.click = p.zabbix_url.replace(/\/+$/, '') + '/tr_events.php?triggerid=' + p.trigger_id
+                    + '&eventid=' + p.event_id;
+            }
+
+            var request = new HttpRequest();
+            request.addHeader('Content-Type: application/json');
+            if (p.ntfy_token) {
+                request.addHeader('Authorization: Bearer ' + p.ntfy_token);
+            }
+
+            var response = request.post(p.ntfy_url.replace(/\/+$/, '') + '/', JSON.stringify(body));
+
+            if (request.getStatus() < 200 || request.getStatus() >= 300) {
+                throw 'HTTP ' + request.getStatus() + ': ' + response;
+            }
+
+            return 'OK';
+        }
+        catch (error) {
+            throw 'ntfy failed: ' + error;
+        }
+      timeout: 15s
+      description: 'Set the ntfy topic as "Send to" on the user. ntfy_token is only needed for protected topics.'
+      message_templates:
+        - event_source: TRIGGERS
+          operation_mode: PROBLEM
+          subject: '{EVENT.NAME}'
+          message: |
+            {HOST.NAME} - {EVENT.SEVERITY}
+            Startede {EVENT.TIME} {EVENT.DATE}
+        - event_source: TRIGGERS
+          operation_mode: RECOVERY
+          subject: 'Løst: {EVENT.NAME}'
+          message: |
+            {HOST.NAME}
+            Varede {EVENT.DURATION}
+        - event_source: TRIGGERS
+          operation_mode: UPDATE
+          subject: 'Opdateret: {EVENT.NAME}'
+          message: |
+            {USER.FULLNAME} {EVENT.UPDATE.ACTION}
+            {EVENT.UPDATE.MESSAGE}
