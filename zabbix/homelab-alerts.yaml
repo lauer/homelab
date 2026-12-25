@@ -1,0 +1,299 @@
+# Zabbix 6.4 import: alerts for Proxmox hosts, k3s nodes, the Zabbix proxy and web apps.
+# Import under Data collection > Hosts > Import. Not deployed by ArgoCD.
+zabbix_export:
+  version: '6.4'
+  template_groups:
+    - uuid: a4a8c62480f0489f8c5eb9412438d4bc
+      name: Templates/Homelab
+  host_groups:
+    - uuid: 348e80d01f074747b82aeb3fbe575221
+      name: Homelab
+  templates:
+    - uuid: f16407d9f88942dc978b25bd486366d2
+      template: 'Homelab node availability'
+      name: 'Homelab node availability'
+      description: 'Ping and one TCP port, checked every minute.'
+      groups:
+        - name: Templates/Homelab
+      items:
+        - uuid: b528b85f394d4f438e2a5d02352b8ee3
+          name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          tags:
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 4d87d4f9d94747b7a3aac1135068cab4
+              expression: 'max(/Homelab node availability/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: aab599ce66d1489eb597520bd72f8c71
+          name: 'Port {$HOMELAB.PORT}'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,{$HOMELAB.PORT}]'
+          history: 30d
+          tags:
+            - tag: component
+              value: network
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '22'
+          description: 'TCP port that must be open'
+  hosts:
+    - host: pve01
+      name: 'pve01 (Proxmox)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.12
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '8006'
+    - host: pve02
+      name: 'pve02 (Proxmox)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.13
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '8006'
+    - host: pve03
+      name: 'pve03 (Proxmox)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.14
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '8006'
+    - host: ksrv-prod-1
+      name: 'ksrv-prod-1 (k3s server)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.81
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '6443'
+    - host: ksrv-prod-2
+      name: 'ksrv-prod-2 (k3s server)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.82
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '6443'
+    - host: ksrv-prod-3
+      name: 'ksrv-prod-3 (k3s server)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.83
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '6443'
+    - host: kserv-node-1
+      name: 'kserv-node-1 (k3s agent)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.84
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '10250'
+    - host: kserv-node-2
+      name: 'kserv-node-2 (k3s agent)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.85
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '10250'
+    - host: kserv-node-3
+      name: 'kserv-node-3 (k3s agent)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      templates:
+        - name: 'Homelab node availability'
+      groups:
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.86
+          interface_ref: if1
+      macros:
+        - macro: '{$HOMELAB.PORT}'
+          value: '10250'
+    # Checked by the Zabbix server itself, so it also fires when the whole cluster or home is offline
+    - host: k3s-zabbix-proxy
+      name: 'k3s Zabbix proxy'
+      groups:
+        - name: Homelab
+      items:
+        - name: 'Proxy last seen'
+          type: INTERNAL
+          key: 'zabbix[proxy,zabbix-proxy.k8s.home.lauer.dk,lastaccess]'
+          history: 30d
+          units: unixtime
+          triggers:
+            - expression: 'fuzzytime(/k3s-zabbix-proxy/zabbix[proxy,zabbix-proxy.k8s.home.lauer.dk,lastaccess],10m)=0'
+              name: 'Homelab monitoring is blind: k3s Zabbix proxy not seen for 10 minutes'
+              priority: DISASTER
+              description: 'The cluster, the proxy or the internet connection is down. No other homelab alerts work until it is back.'
+              tags:
+                - tag: scope
+                  value: availability
+    - host: k3s-apps
+      name: 'k3s apps'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
+      groups:
+        - name: Homelab
+      httptests:
+        - name: Vaultwarden
+          delay: 2m
+          attempts: '2'
+          verify_peer: 'YES'
+          verify_host: 'YES'
+          steps:
+            - name: Open
+              url: 'https://bw.k8s.home.lauer.dk/alive'
+              status_codes: '200'
+        - name: Trek
+          delay: 2m
+          attempts: '2'
+          verify_peer: 'YES'
+          verify_host: 'YES'
+          steps:
+            - name: Open
+              url: 'https://trek.k8s.home.lauer.dk/'
+              status_codes: '200'
+        - name: Grimmory
+          delay: 2m
+          attempts: '2'
+          verify_peer: 'YES'
+          verify_host: 'YES'
+          steps:
+            - name: Open
+              url: 'https://grimmory.k8s.home.lauer.dk/'
+              status_codes: '200'
+        - name: Jellyfin
+          delay: 2m
+          attempts: '2'
+          verify_peer: 'YES'
+          verify_host: 'YES'
+          steps:
+            - name: Open
+              url: 'https://jellyfin.k8s.home.lauer.dk/health'
+              status_codes: '200'
+        - name: HolyArrs
+          delay: 2m
+          attempts: '2'
+          verify_peer: 'YES'
+          verify_host: 'YES'
+          steps:
+            - name: Open
+              url: 'https://holyarrs.k8s.home.lauer.dk/ping'
+              status_codes: '200'
+        - name: qBittorrent
+          delay: 2m
+          attempts: '2'
+          verify_peer: 'YES'
+          verify_host: 'YES'
+          steps:
+            - name: Open
+              url: 'https://qbittorrent.k8s.home.lauer.dk/'
+              status_codes: '200'
+  triggers:
+    - uuid: 794d0a17da804404bb2852f60af52d25
+      expression: 'max(/Homelab node availability/net.tcp.service[tcp,,{$HOMELAB.PORT}],#3)=0 and min(/Homelab node availability/icmpping,#3)=1'
+      name: '{HOST.NAME}: port {$HOMELAB.PORT} is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'min(/k3s-apps/web.test.fail[Vaultwarden],#3)>0'
+      name: 'Vaultwarden is not responding'
+      priority: HIGH
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'min(/k3s-apps/web.test.fail[Trek],#3)>0'
+      name: 'Trek is not responding'
+      priority: HIGH
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'min(/k3s-apps/web.test.fail[Grimmory],#3)>0'
+      name: 'Grimmory is not responding'
+      priority: HIGH
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'min(/k3s-apps/web.test.fail[Jellyfin],#3)>0'
+      name: 'Jellyfin is not responding'
+      priority: HIGH
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'min(/k3s-apps/web.test.fail[HolyArrs],#3)>0'
+      name: 'HolyArrs is not responding'
+      priority: HIGH
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'min(/k3s-apps/web.test.fail[qBittorrent],#3)>0'
+      name: 'qBittorrent is not responding'
+      priority: HIGH
+      tags:
+        - tag: scope
+          value: availability
