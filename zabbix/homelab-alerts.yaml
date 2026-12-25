@@ -2,176 +2,262 @@
 # Import under Data collection > Hosts > Import. Not deployed by ArgoCD.
 zabbix_export:
   version: '6.4'
-  template_groups:
-    - uuid: a4a8c62480f0489f8c5eb9412438d4bc
-      name: Templates/Homelab
   host_groups:
     - uuid: 348e80d01f074747b82aeb3fbe575221
       name: Homelab
-  templates:
-    - uuid: f16407d9f88942dc978b25bd486366d2
-      template: 'Homelab node availability'
-      name: 'Homelab node availability'
-      description: 'Ping and one TCP port, checked every minute.'
+  hosts:
+    - host: pve01
+      name: 'pve01 (Proxmox)'
+      proxy:
+        name: zabbix-proxy.k8s.home.lauer.dk
       groups:
-        - name: Templates/Homelab
+        - name: Homelab
+      interfaces:
+        - ip: 192.168.0.12
+          interface_ref: if1
       items:
-        - uuid: b528b85f394d4f438e2a5d02352b8ee3
-          name: Ping
+        - name: Ping
           type: SIMPLE
           key: icmpping
           history: 30d
-          tags:
-            - tag: component
-              value: network
+          interface_ref: if1
           triggers:
-            - uuid: 4d87d4f9d94747b7a3aac1135068cab4
-              expression: 'max(/Homelab node availability/icmpping,#3)=0'
+            - expression: 'max(/pve01/icmpping,#3)=0'
               name: '{HOST.NAME} is down'
               priority: DISASTER
               description: 'No ping reply for three checks in a row.'
               tags:
                 - tag: scope
                   value: availability
-        - uuid: aab599ce66d1489eb597520bd72f8c71
-          name: 'Port {$HOMELAB.PORT}'
+        - name: 'Port 8006'
           type: SIMPLE
-          key: 'net.tcp.service[tcp,,{$HOMELAB.PORT}]'
+          key: 'net.tcp.service[tcp,,8006]'
           history: 30d
-          tags:
-            - tag: component
-              value: network
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '22'
-          description: 'TCP port that must be open'
-  hosts:
-    - host: pve01
-      name: 'pve01 (Proxmox)'
-      proxy:
-        name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
-      groups:
-        - name: Homelab
-      interfaces:
-        - ip: 192.168.0.12
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '8006'
     - host: pve02
       name: 'pve02 (Proxmox)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.13
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '8006'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/pve02/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 8006'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,8006]'
+          history: 30d
+          interface_ref: if1
     - host: pve03
       name: 'pve03 (Proxmox)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.14
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '8006'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/pve03/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 8006'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,8006]'
+          history: 30d
+          interface_ref: if1
     - host: ksrv-prod-1
       name: 'ksrv-prod-1 (k3s server)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.81
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '6443'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/ksrv-prod-1/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 6443'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,6443]'
+          history: 30d
+          interface_ref: if1
     - host: ksrv-prod-2
       name: 'ksrv-prod-2 (k3s server)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.82
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '6443'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/ksrv-prod-2/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 6443'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,6443]'
+          history: 30d
+          interface_ref: if1
     - host: ksrv-prod-3
       name: 'ksrv-prod-3 (k3s server)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.83
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '6443'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/ksrv-prod-3/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 6443'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,6443]'
+          history: 30d
+          interface_ref: if1
     - host: kserv-node-1
       name: 'kserv-node-1 (k3s agent)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.84
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '10250'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/kserv-node-1/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 10250'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,10250]'
+          history: 30d
+          interface_ref: if1
     - host: kserv-node-2
       name: 'kserv-node-2 (k3s agent)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.85
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '10250'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/kserv-node-2/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 10250'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,10250]'
+          history: 30d
+          interface_ref: if1
     - host: kserv-node-3
       name: 'kserv-node-3 (k3s agent)'
       proxy:
         name: zabbix-proxy.k8s.home.lauer.dk
-      templates:
-        - name: 'Homelab node availability'
       groups:
         - name: Homelab
       interfaces:
         - ip: 192.168.0.86
           interface_ref: if1
-      macros:
-        - macro: '{$HOMELAB.PORT}'
-          value: '10250'
+      items:
+        - name: Ping
+          type: SIMPLE
+          key: icmpping
+          history: 30d
+          interface_ref: if1
+          triggers:
+            - expression: 'max(/kserv-node-3/icmpping,#3)=0'
+              name: '{HOST.NAME} is down'
+              priority: DISASTER
+              description: 'No ping reply for three checks in a row.'
+              tags:
+                - tag: scope
+                  value: availability
+        - name: 'Port 10250'
+          type: SIMPLE
+          key: 'net.tcp.service[tcp,,10250]'
+          history: 30d
+          interface_ref: if1
     # Checked by the Zabbix server itself, so it also fires when the whole cluster or home is offline
     - host: k3s-zabbix-proxy
       name: 'k3s Zabbix proxy'
@@ -253,9 +339,64 @@ zabbix_export:
               url: 'https://qbittorrent.k8s.home.lauer.dk/'
               status_codes: '200'
   triggers:
-    - uuid: 794d0a17da804404bb2852f60af52d25
-      expression: 'max(/Homelab node availability/net.tcp.service[tcp,,{$HOMELAB.PORT}],#3)=0 and min(/Homelab node availability/icmpping,#3)=1'
-      name: '{HOST.NAME}: port {$HOMELAB.PORT} is closed'
+    - expression: 'max(/pve01/net.tcp.service[tcp,,8006],#3)=0 and min(/pve01/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 8006 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/pve02/net.tcp.service[tcp,,8006],#3)=0 and min(/pve02/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 8006 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/pve03/net.tcp.service[tcp,,8006],#3)=0 and min(/pve03/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 8006 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/ksrv-prod-1/net.tcp.service[tcp,,6443],#3)=0 and min(/ksrv-prod-1/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 6443 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/ksrv-prod-2/net.tcp.service[tcp,,6443],#3)=0 and min(/ksrv-prod-2/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 6443 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/ksrv-prod-3/net.tcp.service[tcp,,6443],#3)=0 and min(/ksrv-prod-3/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 6443 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/kserv-node-1/net.tcp.service[tcp,,10250],#3)=0 and min(/kserv-node-1/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 10250 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/kserv-node-2/net.tcp.service[tcp,,10250],#3)=0 and min(/kserv-node-2/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 10250 is closed'
+      priority: HIGH
+      description: 'The machine answers ping, but its service does not. Likely hung.'
+      tags:
+        - tag: scope
+          value: availability
+    - expression: 'max(/kserv-node-3/net.tcp.service[tcp,,10250],#3)=0 and min(/kserv-node-3/icmpping,#3)=1'
+      name: '{HOST.NAME}: port 10250 is closed'
       priority: HIGH
       description: 'The machine answers ping, but its service does not. Likely hung.'
       tags:
