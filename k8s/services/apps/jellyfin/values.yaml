@@ -1,0 +1,80 @@
+image:
+  tag: 12.4.20261026-211555
+
+deploymentStrategy:
+  type: Recreate
+
+jellyfin:
+  env:
+    - name: TZ
+      value: Europe/Copenhagen
+
+podSecurityContext:
+  fsGroup: 1000
+securityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    memory: 3Gi
+
+# Transcoding is CPU-only here; prefer the node with the most CPU and memory
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - kserv-node-3
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  hosts:
+    - host: jellyfin.k8s.home.lauer.dk
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: jellyfin-tls-certificate
+      hosts:
+        - jellyfin.k8s.home.lauer.dk
+
+persistence:
+  # Settings, users, watch history and metadata (posters etc.)
+  config:
+    type: pvc
+    accessMode: ReadWriteOnce
+    storageClass: longhorn
+    size: 20Gi
+  # Transcoding and image cache
+  cache:
+    enabled: true
+    type: pvc
+    accessMode: ReadWriteOnce
+    storageClass: longhorn
+    size: 10Gi
+  # Not used; the media share is mounted at /data below, same path as in holyarrs
+  media:
+    enabled: false
+
+# The QNAP Multimedia share, read-only: Jellyfin only reads the media
+volumes:
+  - name: multimedia
+    nfs:
+      server: 192.168.0.11
+      path: /Multimedia
+      readOnly: true
+volumeMounts:
+  - name: multimedia
+    mountPath: /data
+    readOnly: true
