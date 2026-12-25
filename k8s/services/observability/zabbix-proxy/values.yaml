@@ -26,11 +26,11 @@ service:
         port: 10051
 
 persistence:
-  data:
-    type: persistentVolumeClaim
-    storageClass: longhorn
-    accessMode: ReadWriteOnce
-    size: 5Gi
+  # Only a cache: config is fetched again from the server. A Longhorn volume
+  # would keep the proxy stuck on a dead node, and monitoring with it.
+  db:
+    type: emptyDir
+    sizeLimit: 2Gi
     globalMounts:
       - path: /var/lib/zabbix/db_data
 
