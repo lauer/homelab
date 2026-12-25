@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/app-template-5.0.1/charts/library/common/values.schema.json
+
+controllers:
+  main:
+    strategy: Recreate
+    containers:
+      main:
+        image:
+          repository: holyarrs/holyarrs
+          tag: 1.4.14
+          pullPolicy: IfNotPresent
+        env:
+          - name: PUID
+            value: "1000"
+          - name: PGID
+            value: "1000"
+          - name: TZ
+            value: Europe/Copenhagen
+          # The image version is managed in git, not by the app
+          - name: HOLYARRS_UPDATES
+            value: "off"
+          - name: HOLYARRS_ALLOWED_HOSTS
+            value: holyarrs.k8s.home.lauer.dk
+          # Traefik runs in the k3s pod network
+          - name: HOLYARRS_TRUSTED_PROXIES
+            value: 10.42.0.0/16
+          # The downloader's save folder as the downloader sees it
+          - name: HOLYARRS_SAVE_PATH
+            value: /data/Downloads
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ping
+                port: 6262
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /readyz
+                port: 6262
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ping
+                port: 6262
+              failureThreshold: 30
+              periodSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 1Gi
+
+service:
+  main:
+    controller: main
+    ports:
+      http:
+        port: 6262
+
+ingress:
+  main:
+    className: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    hosts:
+      - host: &host holyarrs.k8s.home.lauer.dk
+        paths:
+          - path: /
+            pathType: Prefix
+            service:
+              identifier: main
+              port: http
+    tls:
+      - hosts:
+          - *host
+        secretName: holyarrs-tls-certificate
+
+persistence:
+  # Databases, settings, master key, backups and logs. Must be local block
+  # storage: HolyArrs refuses NFS for /config.
+  config:
+    type: persistentVolumeClaim
+    accessMode: ReadWriteOnce
+    storageClass: longhorn
+    size: 5Gi
+    globalMounts:
+      - path: /config
+  # The QNAP Multimedia share: TV, Qmultimedia (movies) and Downloads.
+  # Mounted at /data in holyarrs, qbittorrent and jellyfin, so paths match
+  # and imports from Downloads are moves instead of copies.
+  data:
+    type: nfs
+    server: 192.168.0.11
+    path: /Multimedia
+    globalMounts:
+      - path: /data
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
