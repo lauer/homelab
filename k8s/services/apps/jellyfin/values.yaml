@@ -55,14 +55,10 @@ persistence:
     type: pvc
     accessMode: ReadWriteOnce
     storageClass: longhorn
-    size: 20Gi
-  # Transcoding and image cache
+    size: 5Gi
+  # Transcoding and image cache: temporary, so an emptyDir on the node's disk
   cache:
-    enabled: true
-    type: pvc
-    accessMode: ReadWriteOnce
-    storageClass: longhorn
-    size: 10Gi
+    enabled: false
   # Not used; the media share is mounted at /data below, same path as in holyarrs
   media:
     enabled: false
