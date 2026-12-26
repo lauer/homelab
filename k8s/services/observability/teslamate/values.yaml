@@ -57,7 +57,11 @@ controllers:
           - name: TeslaMate__GeofenceId
             value: '1'
           - name: TeslaMate__Phases
-            value: '1'
+            value: '3'
+          # Only recent charges: Energinet allows about one request per minute,
+          # so retrying old charges without price data blocks the new ones.
+          - name: TeslaMate__LookbackDays
+            value: '30'
           - name: Logging__LogLevel__Default
             value: Debug
           - name: TeslaMate__EnergyProvider
@@ -66,18 +70,20 @@ controllers:
             value: DKK
           - name: Energinet__Region
             value: DK2
+          # Radius Nettarif C (DT_C_01) excl. VAT, 2027-01-01 to 2027-04-01.
+          # Update on April 1 (summer), October 1 (winter) and January 1.
           - name: Energinet__FixedPrices__TimeZone
             value: Europe/Copenhagen
           - name: Energinet__FixedPrices__Prices__0
-            value: 00:00-06:00=0.15187
+            value: 00:00-06:00=0.115933
           - name: Energinet__FixedPrices__Prices__1
-            value: 06:00-17:00=0.45563
+            value: 06:00-17:00=0.347800
           - name: Energinet__FixedPrices__Prices__2
-            value: 17:00-21:00=1.36675
+            value: 17:00-21:00=1.043399
           - name: Energinet__FixedPrices__Prices__3
-            value: 21:00-24:00=0.45563
+            value: 21:00-24:00=0.347800
           - name: TeslaMate__FeePerKilowattHour
-            value: '1.04875' # 2023H2 - 0,87125+0,06750+0,07250 + ewii 0,03750
+            value: '0.21125' # 2027 incl. VAT: electricity tax 0.01 + transmission 0.07 + system 0.06125 + Fynsenergi 0.07
           - name: Energinet__VAT
             value: '1.25'
 
