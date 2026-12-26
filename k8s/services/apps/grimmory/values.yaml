@@ -45,20 +45,14 @@ service:
 
 ingress:
   main:
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt
     hosts:
-      - host: &host grimmory.k8s.home.lauer.dk
+      - host: grimmory.k8s.home.lauer.dk
         paths:
           - path: /
             pathType: Prefix
             service:
               identifier: main
               port: http
-    tls:
-      - hosts:
-          - *host
-        secretName: grimmory-tls-certificate
 
 persistence:
   data:
