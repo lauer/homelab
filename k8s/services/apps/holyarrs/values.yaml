@@ -68,20 +68,14 @@ service:
 ingress:
   main:
     className: traefik
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt
     hosts:
-      - host: &host holyarrs.k8s.home.lauer.dk
+      - host: holyarrs.k8s.home.lauer.dk
         paths:
           - path: /
             pathType: Prefix
             service:
               identifier: main
               port: http
-    tls:
-      - hosts:
-          - *host
-        secretName: holyarrs-tls-certificate
 
 persistence:
   # Databases, settings, master key, backups and logs. Must be local block
