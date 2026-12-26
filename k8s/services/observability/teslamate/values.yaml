@@ -2,12 +2,16 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/app-template-5.0.1/charts/library/common/values.schema.json
 controllers:
   main:
+    # Stop the old pod first, so two versions never log or migrate at once.
     strategy: RollingUpdate
+    rollingUpdate:
+      surge: "0%"
+      unavailable: 1
     containers:
       teslamate:
         image:
           repository: teslamate/teslamate
-          tag: 4.0.1
+          tag: 4.6.0
           pullPolicy: IfNotPresent
         env:
           TZ: Europe/Copenhagen
@@ -30,7 +34,7 @@ controllers:
       teslamateagile:
         image:
           repository: ghcr.io/amyjeanes/teslamateagile
-          tag: v1.21.0
+          tag: v1.23.0
         env:
           - name: TZ
             value: Europe/Copenhagen
