@@ -15,10 +15,11 @@ resource "proxmox_vm_qemu" "k3s-nodes" {
 
   boot        = "order=scsi0"
   scsihw      = "virtio-scsi-single"
-  
+
   vm_state    = "running"
   automatic_reboot = true
-  
+  onboot = true
+
   ciupgrade  = true
   nameserver = "192.168.0.1"
   ipconfig0  = "ip=192.168.0.${count.index + 84 }/24,gw=192.168.0.1,ip6=dhcp"
@@ -30,15 +31,15 @@ resource "proxmox_vm_qemu" "k3s-nodes" {
   disks {
     scsi {
       scsi0 {
-        disk {        
+        disk {
           storage = "local-lvm"
-          size    = "16G"                    
+          size    = "16G"
         }
       }
       scsi1 {
-        disk {        
+        disk {
           storage = "local-lvm"
-          size    = "50G"                    
+          size    = "50G"
         }
       }
     }
