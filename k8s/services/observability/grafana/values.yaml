@@ -37,13 +37,8 @@ grafana.ini:
 ingress:
   enabled: true
   ingressClassName: traefik
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt
-  hosts: &hosts
+  hosts:
     - grafana.k8s.home.lauer.dk
-  tls:
-    - hosts: *hosts
-      secretName: grafana-k8s-certificate
 
 persistence:
   type: pvc

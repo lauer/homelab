@@ -35,20 +35,14 @@ service:
 ingress:
   main:
     className: traefik
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt
     hosts:
-      - host: &host qbittorrent.k8s.home.lauer.dk
+      - host: qbittorrent.k8s.home.lauer.dk
         paths:
           - path: /
             pathType: Prefix
             service:
               identifier: main
               port: http
-    tls:
-      - hosts:
-          - *host
-        secretName: qbittorrent-tls-certificate
 
 persistence:
   config:

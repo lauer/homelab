@@ -25,17 +25,11 @@ resources:
 ingress:
   enabled: true
   className: traefik
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt
   hosts:
     - host: jellyfin.k8s.home.lauer.dk
       paths:
         - path: /
           pathType: Prefix
-  tls:
-    - secretName: jellyfin-tls-certificate
-      hosts:
-        - jellyfin.k8s.home.lauer.dk
 
 persistence:
   # Settings, users, watch history and metadata (posters etc.)

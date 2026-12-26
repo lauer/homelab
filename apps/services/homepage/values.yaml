@@ -17,20 +17,14 @@ app-template:
   ingress:
     main:
       enabled: true    
-      annotations:
-        cert-manager.io/cluster-issuer: letsencrypt
       hosts:
-        - host: &host homepage.k8s.home.lauer.dk
+        - host: homepage.k8s.home.lauer.dk
           paths:
             - path: /
               pathType: Prefix
               service:
                 identifier: main
                 port: http
-      tls:
-        - hosts:
-            - *host
-          secretName: homepage-tls-certificate
   persistence:
     config:
       enabled: true

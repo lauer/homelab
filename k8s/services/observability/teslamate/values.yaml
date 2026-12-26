@@ -97,20 +97,14 @@ service:
 
 ingress:
   main:
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt
     hosts:
-      - host: &host teslamate.k8s.home.lauer.dk
+      - host: teslamate.k8s.home.lauer.dk
         paths:
           - path: /
             pathType: Prefix
             service:
               identifier: main
               port: http
-    tls:
-      - hosts:
-          - *host
-        secretName: teslamate-k8s-certificate
 
 rawResources:
   teslamate-secret:
