@@ -1,0 +1,10 @@
+---
+# Proxmox in the summer house (192.168.100.0/24)
+
+prometheus:
+  hosts:
+    sommerhus-prometheus:
+      ansible_host: 192.168.100.7
+  vars:
+    ansible_user: root
+    ansible_python_interpreter: /usr/bin/python3

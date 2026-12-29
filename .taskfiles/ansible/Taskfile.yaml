@@ -15,3 +15,14 @@ tasks:
     cmds:
       - ansible-playbook k3s.orchestration.site -D -i k3s_inventory.yaml -l agent {{.CLI_ARGS}}
     prompt: "Are you sure? - Run with -C first"
+
+  sommerhus-prometheus-diff:
+    desc: "Show what would change on Prometheus in the summer house (read-only)"
+    cmds:
+      - ansible-playbook -i sommerhus_inventory.yaml sommerhus_prometheus.yml --check --diff {{.CLI_ARGS}}
+
+  sommerhus-prometheus:
+    desc: "Configure Prometheus in the summer house"
+    cmds:
+      - ansible-playbook -i sommerhus_inventory.yaml sommerhus_prometheus.yml --diff {{.CLI_ARGS}}
+    prompt: "Are you sure? - Run sommerhus-prometheus-diff first"

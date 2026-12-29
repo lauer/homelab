@@ -1,0 +1,50 @@
+---
+# Prometheus LXC in the summer house, installed with the Proxmox community scripts.
+# Needs a Prometheus version that supports storage.tsdb.retention in the config file.
+# 3.10.0 reads retention.time from the file as 1e6 times too long (prometheus/prometheus#18200),
+# so only the size limit takes effect until Prometheus is upgraded to a version with the fix.
+
+- name: Configure Prometheus in the summer house
+  hosts: prometheus
+  gather_facts: false
+
+  tasks:
+
+    - name: Deploy prometheus.yml
+      ansible.builtin.copy:
+        src: files/sommerhus/prometheus.yml
+        dest: /etc/prometheus/prometheus.yml
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/local/bin/promtool check config %s
+        backup: true
+      notify: Restart prometheus
+
+    - name: Restart now if the config changed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Wait for Prometheus to be ready
+      ansible.builtin.uri:
+        url: http://localhost:9090/-/ready
+      register: ready
+      until: ready.status == 200
+      retries: 30
+      delay: 2
+      when: not ansible_check_mode
+
+    - name: Read the active retention limits
+      ansible.builtin.shell: curl -sf http://localhost:9090/metrics | grep '^prometheus_tsdb_retention_limit'
+      register: retention
+      changed_when: false
+
+    - name: Show the active retention limits
+      ansible.builtin.debug:
+        var: retention.stdout_lines
+
+  handlers:
+
+    - name: Restart prometheus
+      ansible.builtin.systemd:
+        name: prometheus
+        state: restarted

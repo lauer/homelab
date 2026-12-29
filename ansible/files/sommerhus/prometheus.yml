@@ -1,0 +1,38 @@
+# Managed by Ansible (lauer/homelab, ansible/sommerhus_prometheus.yml).
+# Changes made directly on the host are overwritten.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Whichever limit is reached first applies.
+storage:
+  tsdb:
+    retention:
+      time: 1y
+      size: 5GB
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          app: "prometheus"
+
+  - job_name: "Omada"
+    scrape_interval: 30s
+    scrape_timeout: 30s
+    static_configs:
+      - targets: ["192.168.100.8:9202"]
+
+  - job_name: "OmadaGo"
+    scrape_interval: 30s
+    scrape_timeout: 30s
+    static_configs:
+      - targets: ["192.168.100.8:9203"]
+
+  - job_name: "hass"
+    scrape_interval: 60s
+    metrics_path: /api/prometheus
+    static_configs:
+      - targets: ["192.168.100.12:8123"]
