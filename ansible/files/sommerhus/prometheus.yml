@@ -36,3 +36,17 @@ scrape_configs:
     metrics_path: /api/prometheus
     static_configs:
       - targets: ["192.168.100.12:8123"]
+
+  # prometheus-pve-exporter runs on the Prometheus host itself.
+  - job_name: "proxmox"
+    scrape_interval: 60s
+    scrape_timeout: 30s
+    metrics_path: /pve
+    params:
+      target: ["192.168.100.10"]
+      cluster: ["1"]
+      node: ["1"]
+    static_configs:
+      - targets: ["localhost:9221"]
+        labels:
+          instance: "pve-hedevej"
