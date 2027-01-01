@@ -1,0 +1,59 @@
+# Connect to pg-homeops-rw.db.svc.cluster.local:5432, which follows the primary.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-homeops
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-202612280809-standard-trixie
+
+  bootstrap:
+    initdb:
+      database: teslamate
+      owner: teslamate
+      secret:
+        name: teslamate-db-credentials
+      # Required by TeslaMate. earthdistance needs a superuser, which the
+      # application user isn't.
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS cube WITH SCHEMA public
+        - CREATE EXTENSION IF NOT EXISTS earthdistance WITH SCHEMA public
+
+  storage:
+    storageClass: longhorn-postgres
+    size: 10Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+
+  postgresql:
+    parameters:
+      shared_buffers: 256MB
+      # Stops a standby that is down from filling the primary's volume.
+      max_slot_wal_keep_size: 2GB
+
+  # One instance each on pve02 and pve03. kserv-node-1 is left out: it has only
+  # 2 GB of memory and runs on pve01.
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                  - kserv-node-2
+                  - kserv-node-3
+
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: scaleway

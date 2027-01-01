@@ -1,0 +1,26 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: teslamate-db-credentials
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: k8s
+  target:
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          # Makes CloudNativePG pick up a changed password.
+          cnpg.io/reload: "true"
+  data:
+    # The username must match bootstrap.initdb.owner in cluster.yaml.
+    - secretKey: username
+      remoteRef:
+        key: "Teslamate Database"
+        property: username
+    - secretKey: password
+      remoteRef:
+        key: "Teslamate Database"
+        property: password

@@ -1,0 +1,15 @@
+# One Longhorn replica per volume, on the same node as the pod. Postgres keeps
+# the second copy itself, so Longhorn's default of 3 would give 6 copies.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-postgres
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  numberOfReplicas: "1"
+  dataLocality: strict-local
+  staleReplicaTimeout: "30"
+  fsType: ext4
