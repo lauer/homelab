@@ -52,6 +52,8 @@ controllers:
             value: teslamate
           - name: DATABASE_HOST
             value: d.lauer.dk
+          - name: DATABASE_PORT
+            value: '5433'
           - name: TeslaMate__UpdateIntervalSeconds
             value: '300'
           - name: TeslaMate__GeofenceId
