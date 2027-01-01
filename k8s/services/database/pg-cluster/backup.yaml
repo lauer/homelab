@@ -1,0 +1,80 @@
+# Nightly pg_dump to the NAS. CloudNativePG's own backups need S3 storage, so
+# there is no point-in-time recovery: a restore loses up to a day of data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pg-homeops-backup
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pg-homeops-backup
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Copenhagen
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+          containers:
+            - name: pg-dump
+              # Same major version as cluster.yaml, or newer.
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-202612280809-standard-trixie
+              command:
+                - /bin/bash
+                - -euo
+                - pipefail
+                - -c
+                - |
+                  file="/backup/teslamate-$(date +%F).dump"
+                  pg_dump --format=custom --file="$file.tmp"
+                  # Only keep a dump that can be read, then remove old ones.
+                  pg_restore --list "$file.tmp" > /dev/null
+                  mv "$file.tmp" "$file"
+                  find /backup -name 'teslamate-*.dump' -mtime +14 -delete
+                  ls -lh /backup
+              env:
+                - name: TZ
+                  value: Europe/Copenhagen
+                - name: PGHOST
+                  value: pg-homeops-rw
+                - name: PGDATABASE
+                  value: teslamate
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: teslamate-db-credentials
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: teslamate-db-credentials
+                      key: password
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: pg-homeops-backup
